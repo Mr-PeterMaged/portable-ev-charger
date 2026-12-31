@@ -1,0 +1,37 @@
+component dab_power
+% Dual Active Bridge
+% Two ideal full bridges, series inductor and transformer; each gate signal is +1 or -1.
+inputs
+    a = {1, '1'};   % a:left
+    b = {1, '1'};   % b:right
+end
+nodes
+    p1 = foundation.electrical.electrical; % 1+:left
+    n1 = foundation.electrical.electrical; % 1-:left
+    p2 = foundation.electrical.electrical; % 2+:right
+    n2 = foundation.electrical.electrical; % 2-:right
+end
+outputs
+    j = {0, 'A'};   % iL:right
+end
+parameters
+    L = {8e-6, 'H'};     % Series inductance
+    R = {1e-3, 'Ohm'};   % Series resistance
+    k = {1, '1'};        % Turns ratio, car side over battery side
+end
+variables
+    i1 = {0, 'A'};
+    i2 = {0, 'A'};
+    iL = {value = {0, 'A'}, priority = priority.high};
+end
+branches
+    i1 : p1.i -> n1.i;
+    i2 : p2.i -> n2.i;
+end
+equations
+    a*(p1.v-n1.v)-b*(p2.v-n2.v)/k == L*iL.der+R*iL;
+    i1 == a*iL;
+    i2 == -b*iL/k;
+    j == iL;
+end
+end

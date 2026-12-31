@@ -1,0 +1,10 @@
+function run_study()
+%RUN_STUDY  Best battery size, chemistry and charging power for each car; what faster charging costs.
+C = cars(); [B,P] = ndgrid([10 15 20 30 40 50 60 80 100 120],[7 11 15 22 30 40 50 75 100 150]); ch = {'LFP','NMC','LTO'}; o = struct('soc0',0.1,'km',100,'Ta',25); f = figure('Visible','off','Position',[0 0 1150 400]);
+fprintf('Cheapest set-up to add 100 km (cars from 10 %% charge, 25 C)\n');
+for i = 1:4, for j = 1:3, x = struct('chem',ch{j},'kwh',B(:)'); r = simulate_transfer(x,P(:)',C(i),o); [c,n,kg] = session_cost(x,P(:)',r); [v,k] = min(c); fprintf('%-18s %s %3.0f kWh %3.0f kW: $%.1f per car, %.0f min, %.1f cars/day, %.0f kg, transfer efficiency %.1f%%\n',C(i).name,ch{j},B(k),P(k),v,r.min(k),n(k),kg(k),100*r.eff(k));
+    if i==3&&j==1, subplot(1,2,1); contourf(reshape(P,10,10),reshape(B,10,10),reshape(min(c,120),10,10),[25:2.5:60 80 120]); set(gca,'XScale','log','XTick',[7 11 22 50 100 150]); colorbar; hold on; plot(P(k),B(k),'rp','MarkerSize',14,'MarkerFaceColor','r'); xlabel('Charging power (kW)'); ylabel('Portable battery (kWh)'); title('USD per car, VW ID.4, LFP'); end, end, end
+K = [7 11 15 22 30 40 50 75 100 150]; subplot(1,2,2); for i = 1:4, r = simulate_transfer(struct('chem','LFP','kwh',80+0*K),K,C(i),o); semilogx(K,r.min,'-o','LineWidth',1.4); hold on; end, set(gca,'XTick',[7 11 22 50 100 150]); grid on; xlabel('Charging power (kW)'); ylabel('Minutes to add 100 km'); legend({C.name}); title('80 kWh portable battery'); print(f,'-dpng','-r130','results/study.png');
+fprintf('\nVW ID.4, LFP, short top-ups: '); for km = [20 50], o.km = km; x = struct('chem','LFP','kwh',B(:)'); r = simulate_transfer(x,P(:)',C(3),o); [c,n] = session_cost(x,P(:)',r); [v,k] = min(c); fprintf('%d km: %.0f kWh, %.0f kW, $%.1f, %.0f min, %.1f cars/day; ',km,B(k),P(k),v,r.min(k),n(k)); end, o.km = 100;
+fprintf('\nWeather, VW ID.4, LFP 80 kWh, 50 kW: '); for T = [-10 0 25 40], o.Ta = T; r = simulate_transfer(struct('chem','LFP','kwh',80),50,C(3),o); fprintf('%d C %.0f min, efficiency %.1f%%, battery %.0f C; ',T,r.min,100*r.eff,r.T(1)); end, fprintf('\n');
+end

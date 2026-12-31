@@ -1,0 +1,47 @@
+component battery_pack
+% Battery Pack
+% Series and parallel cells: voltage from charge, instant and slow resistance, heat to a thermal port.
+nodes
+    p = foundation.electrical.electrical; % +:left
+    H = foundation.thermal.thermal;       % H:right
+    n = foundation.electrical.electrical; % -:right
+end
+outputs
+    q = {1, '1'};         % SOC:right
+end
+parameters
+    x = {[0 1], '1'};     % Charge breakpoints
+    y = {[300 400], 'V'}; % Open-circuit voltage
+    
+    AH = {100, 'A*hr'};   % Capacity
+    Rs = {0.05, 'Ohm'};   % Instant resistance at 25 C
+    Rd = {0.03, 'Ohm'};   % Slow resistance at 25 C
+    tau = {60, 's'};      % Slow time constant
+    Ea = {2500, 'K'};     % Temperature sensitivity
+end
+variables
+    i = {0, 'A'};
+    v = {350, 'V'};
+    u = {value = {0, 'V'}, priority = priority.high};
+    Q = {0, 'W'};
+end
+variables
+    s = {value = {0.9, '1'}, priority = priority.high};
+end
+branches
+    i : p.i -> n.i;
+    Q : H.Q -> *;
+end
+equations
+    let
+        f = exp(Ea*(1/H.T-1/{298.15, 'K'}));
+    in
+        v == p.v-n.v;
+        s.der == i/AH;
+        v == tablelookup(x,y,s,interpolation=linear,extrapolation=nearest)+u+i*Rs*f;
+        u.der == (i*Rd*f-u)/tau;
+        Q == -(i^2*Rs*f+u^2/(Rd*f));
+        q == s;
+    end
+end
+end
